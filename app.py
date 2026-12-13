@@ -473,6 +473,6 @@ st.download_button(
     data=pdf_bytes,
     file_name="Diagnostico_Patrimonial_Previsional.pdf",
     mime="application/pdf",
-    help="Haz clic para descargar tu informe formal en PDF."
+    help="Haz clic para descargar tu informe formal en PDF.",
     key="btn_descarga_pdf_oficial",
 )
