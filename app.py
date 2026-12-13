@@ -429,3 +429,4 @@ st.download_button(
     file_name="Diagnostico_Patrimonial_Previsional.pdf",
     mime="application/pdf",
     help="Haz clic para descargar tu informe formal en PDF."
+)
