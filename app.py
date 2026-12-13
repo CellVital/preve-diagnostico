@@ -344,25 +344,21 @@ with col_prot3:
     from plantillas import PLANTILLAS_PENSIONES
 
 def generar_informe_rellenado(datos_cliente):
-    # 1. Selector de régimen
     sistema = datos_cliente.get("sistema")
     regimen = datos_cliente.get("regimen")
     
     if sistema == "IMSS":
         clave_plantilla = "IMSS_LEY_73" if regimen == "Ley 73" else "IMSS_LEY_97"
-    else: # ISSSTE
+    else:
         clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO" if regimen == "Artículo Décimo Transitorio" else "ISSSTE_CUENTAS_INDIVIDUALES"
     
     texto_plantilla = PLANTILLAS_PENSIONES.get(clave_plantilla, "")
     
-    # 2. Reemplazo de variables
-    # Asegúrate de convertir números a texto con formato si es necesario
-    informe_final = texto_plantilla
     for marcador, valor in datos_cliente.items():
-        placeholder = f"{{{{{marcador}}}}}" # Crea el formato {{VARIABLE}}
-        informe_final = informe_final.replace(placeholder, str(valor))
+        placeholder = f"{{{{{marcador}}}}}"
+        texto_plantilla = texto_plantilla.replace(placeholder, str(valor))
         
-    return informe_final
+    return texto_plantilla
 
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
