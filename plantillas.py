@@ -156,27 +156,37 @@ DATOS DEL CLIENTE
 ================================================================================'''
 }
 # Asegúrate de que regimen_display esté definido antes, así:
-if sistema_pension == "IMSS":
-    regimen_display = ley_pension
-else:
-    regimen_display = regimen_issste
-
-datos_cliente_actuales = {
-    "NOMBRE_CLIENTE": "Cliente Evaluado",
-    "EDAD_ACTUAL": int(age_current),
-    "SEMANAS_COTIZADAS": int(semanas_cotizadas),
-    "ANIOS_COTIZACION": int(years_service),
-    "ANIOS_SERVICIO": int(years_service),
-    "SALARIO_PROMEDIO_250_SEM": f"{sbc_vp/30:,.2f}",
-    "SALARIO_PROMEDIO_500_SEM": f"{sbc_vp/30:,.2f}",
-    "SUELDO_BASICO": f"{salario_base:,.2f}",
-    "SUELDO_BASICO_ULTIMO_ANIO": f"{salario_base:,.2f}",
-    "SALDO_AFORE": f"{saldo_actual_cuenta:,.2f}",
-    "SALDO_CUENTA_INDIVIDUAL": f"{saldo_actual_cuenta:,.2f}",
-    "TIPO_PENSION": sistema_pension,
-    "REGIMEN_ESPECIFICO": regimen_display, # NUEVA LÍNEA CLAVE
-    "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
-    "PORCENTAJE_APLICADO": "75",
-    "RESUMEN_EJECUTIVO_PERSONALIZADO": "El perfil presenta viabilidad financiera bajo el régimen seleccionado.",
-    "RECOMENDACIONES_PERSONALIZADAS": "Se sugiere validar semanas y solicitar simulación oficial."
+PLANTILLAS_PENSIONES = {
+    "IMSS_LEY_73": """...""",
+    "IMSS_LEY_97": """...""",
+    "ISSSTE_DECIMO_TRANSITORIO": """...""",
+    "ISSSTE_CUENTAS_INDIVIDUALES": """..."""
 }
+
+def generar_informe_rellenado(datos_cliente):
+    sistema = str(datos_cliente.get("TIPO_PENSION", "")).upper()
+    regimen = str(datos_cliente.get("REGIMEN_ESPECIFICO", "")).upper()
+    seleccion = f"{sistema} {regimen}"
+    
+    if "IMSS" in seleccion:
+        if "73" in seleccion:
+            clave_plantilla = "IMSS_LEY_73"
+        else:
+            clave_plantilla = "IMSS_LEY_97"
+    elif "ISSSTE" in seleccion:
+        if "DECIMO" in seleccion or "DÉCIMO" in seleccion or "TRANSITORIO" in seleccion:
+            clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO"
+        else:
+            clave_plantilla = "ISSSTE_CUENTAS_INDIVIDUALES"
+    else:
+        clave_plantilla = "IMSS_LEY_97"
+        
+    texto_plantilla = PLANTILLAS_PENSIONES.get(clave_plantilla, "")
+    
+    for marcador, valor in datos_cliente.items():
+        placeholder = f"{{{{{marcador}}}}}"
+        texto_plantilla = texto_plantilla.replace(placeholder, str(valor))
+        
+    return texto_plantilla
+    
+
