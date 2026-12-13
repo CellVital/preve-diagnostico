@@ -340,3 +340,92 @@ with col_prot2:
     render_kpi("Pensión Estimada por Invalidez", f"${pension_invalidez:,.2f}", "Riesgo no profesional", gold=True)
 with col_prot3:
     render_kpi("Pensión IPT por Riesgo de Trabajo", f"${pension_incapacidad:,.2f}", "Incapacidad permanente total", gold=True)
+
+    from plantillas import PLANTILLAS_PENSIONES
+
+def generar_informe_rellenado(datos_cliente):
+    # 1. Selector de régimen
+    sistema = datos_cliente.get("sistema")
+    regimen = datos_cliente.get("regimen")
+    
+    if sistema == "IMSS":
+        clave_plantilla = "IMSS_LEY_73" if regimen == "Ley 73" else "IMSS_LEY_97"
+    else: # ISSSTE
+        clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO" if regimen == "Artículo Décimo Transitorio" else "ISSSTE_CUENTAS_INDIVIDUALES"
+    
+    texto_plantilla = PLANTILLAS_PENSIONES.get(clave_plantilla, "")
+    
+    # 2. Reemplazo de variables
+    # Asegúrate de convertir números a texto con formato si es necesario
+    informe_final = texto_plantilla
+    for marcador, valor in datos_cliente.items():
+        placeholder = f"{{{{{marcador}}}}}" # Crea el formato {{VARIABLE}}
+        informe_final = informe_final.replace(placeholder, str(valor))
+        
+    return informe_final
+
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+import io
+
+def generar_pdf_en_memoria(texto_informe):
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=54, leftMargin=54, topMargin=54, bottomMargin=54)
+    story = []
+    
+    styles = getSampleStyleSheet()
+    normal_style = ParagraphStyle(
+        'InformeStyle',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=12,
+        textColor=styles['Normal'].textColor
+    )
+    
+    # Procesar saltos de línea de la plantilla para crear párrafos
+    lineas = texto_informe.split('\n')
+    for linea in lineas:
+        if linea.strip():
+            story.append(Paragraph(linea.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'), normal_style))
+        else:
+            story.append(Spacer(1, 10))
+            
+    doc.build(story)
+    buffer.seek(0)
+    return buffer.getvalue()
+
+# --- INTEGRACIÓN FINAL PARA LA DESCARGA ---
+st.divider()
+st.subheader("Generación de Documentación Oficial")
+
+# Diccionario con las variables calculadas de la sesión
+datos_cliente_actuales = {
+    "NOMBRE_CLIENTE": "Cliente Evaluado",
+    "EDAD_ACTUAL": int(age_current),
+    "SEMANAS_COTIZADAS": int(semanas_cotizadas),
+    "ANIOS_COTIZACION": int(years_service),
+    "ANIOS_SERVICIO": int(years_service),
+    "SALARIO_PROMEDIO_250_SEM": f"{sbc_vp/30:,.2f}",
+    "SALARIO_PROMEDIO_500_SEM": f"{sbc_vp/30:,.2f}",
+    "SUELDO_BASICO": f"{salario_base:,.2f}",
+    "SUELDO_BASICO_ULTIMO_ANIO": f"{salario_base:,.2f}",
+    "SALDO_AFORE": f"{saldo_actual_cuenta:,.2f}",
+    "SALDO_CUENTA_INDIVIDUAL": f"{saldo_actual_cuenta:,.2f}",
+    "TIPO_PENSION": sistema_pension,
+    "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
+    "PORCENTAJE_APLICADO": "75",  # Ajustar según lógica específica
+    "RESUMEN_EJECUTIVO_PERSONALIZADO": "El perfil presenta viabilidad financiera bajo el régimen seleccionado.",
+    "RECOMENDACIONES_PERSONALIZADAS": "Se sugiere validar semanas y solicitar simulación oficial."
+}
+
+texto_final = generar_informe_rellenado(datos_cliente_actuales)
+pdf_bytes = generar_pdf_en_memoria(texto_final)
+
+st.download_button(
+    label="Descargar Resumen Ejecutivo y Compendio Legal (PDF)",
+    data=pdf_bytes,
+    file_name="Diagnostico_Patrimonial_Previsional.pdf",
+    mime="application/pdf",
+    help="Haz clic para descargar tu informe formal en PDF."
