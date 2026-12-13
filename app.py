@@ -344,8 +344,10 @@ with col_prot3:
     from plantillas import PLANTILLAS_PENSIONES
     
 def generar_informe_rellenado(datos_cliente):
-    # Leemos directamente TIPO_PENSION (donde guardaste sistema_pension)
-    seleccion = str(datos_cliente.get("TIPO_PENSION", "")).upper()
+    # Leemos la combinación del sistema y el régimen específico
+    sistema = str(datos_cliente.get("TIPO_PENSION", "")).upper()
+    regimen = str(datos_cliente.get("REGIMEN_ESPECIFICO", "")).upper()
+    seleccion = f"{sistema} {regimen}"
     
     if "IMSS" in seleccion:
         if "73" in seleccion:
@@ -354,16 +356,6 @@ def generar_informe_rellenado(datos_cliente):
             clave_plantilla = "IMSS_LEY_97"
     elif "ISSSTE" in seleccion:
         if "DECIMO" in seleccion or "DÉCIMO" in seleccion or "TRANSITORIO" in seleccion:
-            clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO"
-        else:
-            clave_plantilla = "ISSSTE_CUENTAS_INDIVIDUALES"
-    else:
-        # En caso de que sistema_pension solo diga "Ley 73" o "Ley 97" sin la palabra IMSS
-        if "73" in seleccion:
-            clave_plantilla = "IMSS_LEY_73"
-        elif "97" in seleccion:
-            clave_plantilla = "IMSS_LEY_97"
-        elif "DECIMO" in seleccion or "DÉCIMO" in seleccion or "TRANSITORIO" in seleccion:
             clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO"
         else:
             clave_plantilla = "ISSSTE_CUENTAS_INDIVIDUALES"
