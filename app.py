@@ -384,16 +384,16 @@ def generar_pdf_en_memoria(texto_informe):
         'InformeStyle',
         parent=styles['Normal'],
         fontName='Helvetica',
-        fontSize=9,
-        leading=12
+        fontSize=10,
+        leading=14
     )
     
-    # Si el texto viene vacío, ponemos un aviso para detectarlo de inmediato
-    if not texto_informe or not texto_informe.strip():
-        texto_informe = "AVISO: La plantilla seleccionada no devolvio texto. Verifica las claves en PLANTILLAS_PENSIONES."
+    if not texto_informe or len(texto_informe.strip()) == 0:
+        texto_informe = "ERROR: texto_final llegó vacío desde generar_informe_rellenado()."
         
     for linea in texto_informe.split('\n'):
         if linea.strip():
+            # Limpiamos caracteres especiales y saltos para ReportLab
             linea_segura = linea.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
             story.append(Paragraph(linea_segura, normal_style))
         else:
@@ -403,7 +403,7 @@ def generar_pdf_en_memoria(texto_informe):
     buffer.seek(0)
     return buffer.getvalue()
 
-# --- INTEGRACIÓN FINAL PARA LA DESCARGA (ÚNICA) ---
+# --- INTEGRACIÓN FINAL PARA LA DESCARGA ---
 st.divider()
 st.subheader("Generación de Documentación Oficial")
 
@@ -433,6 +433,12 @@ datos_cliente_actuales = {
 }
 
 texto_final = generar_informe_rellenado(datos_cliente_actuales)
+
+# Vista previa temporal en pantalla para verificar que el texto sí se está generando
+with st.expander("Vista previa del contenido del reporte"):
+    st.write(f"Claves disponibles en PLANTILLAS_PENSIONES: {list(PLANTILLAS_PENSIONES.keys())}")
+    st.text(texto_final if texto_final else "VACÍO")
+
 pdf_bytes = generar_pdf_en_memoria(texto_final)
 
 st.download_button(
