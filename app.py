@@ -1,6 +1,7 @@
 import streamlit as st
 import numpy_financial as npf
 from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfgen import canvas
@@ -184,12 +185,8 @@ def calcular_pensiones_riesgo_invalidez(sistema_pension, ley_o_regimen, salario_
     cuantia_invalidez_30_4 = salario_diario_ref * 30.4 * 0.35
 
     if sistema_pension == "IMSS":
-        if ley_o_regimen == "Ley 73":
-            pension_invalidez = cuantia_invalidez_30_4
-            pension_incapacidad = salario_diario_ref * 365 * 0.70 / 12
-        else:
-            pension_invalidez = cuantia_invalidez_30_4
-            pension_incapacidad = salario_diario_ref * 365 * 0.70 / 12
+        pension_invalidez = cuantia_invalidez_30_4
+        pension_incapacidad = salario_diario_ref * 365 * 0.70 / 12
     else:
         if ley_o_regimen == "Artículo Décimo Transitorio":
             pension_invalidez = salario_mensual_ref * 0.35
@@ -363,37 +360,36 @@ class NumberedCanvas(canvas.Canvas):
 
     def draw_page_decorations(self, page_count):
         self.saveState()
-        
-        # 1. Barra superior Azul Gruesa (x=0, y=letter[1]-50, width=letter[0], height=50)
-        self.setFillColorHex("#16243E") # Azul Marino
-        self.rect(0, letter[1] - 50, letter[0], 50, fill=1, stroke=0)
-        
+
+        # 1. Barra superior Azul Marino gruesa
+        self.setFillColor(colors.HexColor("#16243E"))
+        self.rect(0, letter[1] - 54, letter[0], 54, fill=1, stroke=0)
+
         # 2. Título en color Dorado dentro de la barra azul
-        self.setFillColorHex("#C99A2E") # Dorado
-        self.setFont("Helvetica-Bold", 16)
-        self.drawString(54, letter[1] - 35, "Jesus Marquez - PREVE")
-        
-        # Opcional: Subtítulo o marca en la barra
-        self.setFont("Helvetica", 10)
-        self.drawString(400, letter[1] - 35, "DIAGNÓSTICO PATRIMONIAL Y PREVISIONAL")
-        
-        # Pie de página básico
+        self.setFillColor(colors.HexColor("#D4A437"))
+        self.setFont("Helvetica-Bold", 15)
+        self.drawString(54, letter[1] - 34, "Jesus Marquez - PREVE")
+
+        # Subtítulo alineado a la derecha dentro de la misma barra
+        self.setFont("Helvetica-Bold", 8.5)
+        self.drawRightString(letter[0] - 54, letter[1] - 33, "DIAGNÓSTICO PATRIMONIAL Y PREVISIONAL")
+
+        # Pie de página
         self.setFont("Helvetica", 9)
-        self.setFillColorHex("#64748B")
+        self.setFillColor(colors.HexColor("#64748B"))
         self.drawRightString(letter[0] - 54, 30, f"Página {self._pageNumber} de {page_count}")
-        
+
         self.restoreState()
 
 # --- FUNCIÓN GENERADORA DE PDF ---
 def generar_pdf_en_memoria(texto_informe):
     buffer = io.BytesIO()
-    # Márgenes amplios arriba para no colisionar con la barra azul dibujada en el canvas
     doc = SimpleDocTemplate(
         buffer,
         pagesize=letter,
         rightMargin=54,
         leftMargin=54,
-        topMargin=70, 
+        topMargin=70,
         bottomMargin=54
     )
     story = []
@@ -445,7 +441,7 @@ def generar_pdf_en_memoria(texto_informe):
 
         if idx == 0:
             story.append(Paragraph(linea_segura, titulo_style))
-        elif (linea_actual[0].isdigit() and (linea_actual[1:3] == ". " or linea_actual[2:3] == ". ")) or "FUNDAMENTO" in linea_actual or "ESTIMACIÓN" in linea_actual or "RESUMEN" in linea_actual or "RECOMENDACIONES" in linea_actual:
+        elif (linea_actual[0].isdigit() and (linea_actual[1:3] == ". " or linea_actual[2:3] == ". ")) or "FUNDAMENTO" in linea_actual or "ESTIMACIÓN" in linea_actual or "RESUMEN" in linea_actual or "RECOMENDACIONES" in linea_actual or "PROTECCIÓN" in linea_actual:
             story.append(Paragraph(linea_segura, subtitulo_style))
         else:
             story.append(Paragraph(linea_segura, normal_style))
@@ -479,15 +475,17 @@ datos_cliente_actuales = {
     "REGIMEN_ESPECIFICO": regimen_display,
     "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
     "PORCENTAJE_APLICADO": "75",
-    "RESUMEN_EJECUTIVO_PERSONALIZADO": 
+    "RESUMEN_EJECUTIVO_PERSONALIZADO": (
         f"El perfil evaluado proyecta una pensión mensual estimada de ${pension_estimada:,.2f} MXN, con una brecha pensional de ${max(0.0, brecha_mensual):,.2f} MXN respecto al ingreso objetivo. "
         f"El patrimonio final estimado es de ${patrimonio_final_proyectado:,.2f} MXN.\n\n"
         f"PROTECCIÓN ANTE RIESGOS:\n"
         f"• Pensión Estimada por Invalidez (Riesgo No Profesional): ${pension_invalidez:,.2f} MXN mensuales.\n"
-        f"• Pensión por Incapacidad Permanente Total (Riesgo de Trabajo): ${pension_incapacidad:,.2f} MXN mensuales.",
-    "RECOMENDACIONES_PERSONALIZADAS": 
+        f"• Pensión por Incapacidad Permanente Total (Riesgo de Trabajo): ${pension_incapacidad:,.2f} MXN mensuales."
+    ),
+    "RECOMENDACIONES_PERSONALIZADAS": (
         f"Se recomienda realizar aportaciones mensuales de ${ahorro_mensual_requerido:,.2f} MXN para cerrar el capital faltante. "
         f"Asimismo, se sugiere contratar un seguro de vida con suma asegurada de ${necesidad_seguro_vida:,.2f} MXN para protección familiar y validar el dictamen de invalidez o incapacidad."
+    )
 }
 
 texto_final = generar_informe_rellenado(datos_cliente_actuales)
