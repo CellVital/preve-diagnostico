@@ -155,3 +155,28 @@ DATOS DEL CLIENTE
 - AVISO IMPORTANTE: Documento informativo elaborado con base en fuentes públicas consultadas a diciembre de 2026. Varias reglas y cifras provienen de fuentes secundarias o tienen puntos pendientes de verificación. No sustituye la resolución oficial ni constituye asesoría legal o financiera individual.
 ================================================================================'''
 }
+# Asegúrate de que regimen_display esté definido antes, así:
+if sistema_pension == "IMSS":
+    regimen_display = ley_pension
+else:
+    regimen_display = regimen_issste
+
+datos_cliente_actuales = {
+    "NOMBRE_CLIENTE": "Cliente Evaluado",
+    "EDAD_ACTUAL": int(age_current),
+    "SEMANAS_COTIZADAS": int(semanas_cotizadas),
+    "ANIOS_COTIZACION": int(years_service),
+    "ANIOS_SERVICIO": int(years_service),
+    "SALARIO_PROMEDIO_250_SEM": f"{sbc_vp/30:,.2f}",
+    "SALARIO_PROMEDIO_500_SEM": f"{sbc_vp/30:,.2f}",
+    "SUELDO_BASICO": f"{salario_base:,.2f}",
+    "SUELDO_BASICO_ULTIMO_ANIO": f"{salario_base:,.2f}",
+    "SALDO_AFORE": f"{saldo_actual_cuenta:,.2f}",
+    "SALDO_CUENTA_INDIVIDUAL": f"{saldo_actual_cuenta:,.2f}",
+    "TIPO_PENSION": sistema_pension,
+    "REGIMEN_ESPECIFICO": regimen_display, # NUEVA LÍNEA CLAVE
+    "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
+    "PORCENTAJE_APLICADO": "75",
+    "RESUMEN_EJECUTIVO_PERSONALIZADO": "El perfil presenta viabilidad financiera bajo el régimen seleccionado.",
+    "RECOMENDACIONES_PERSONALIZADAS": "Se sugiere validar semanas y solicitar simulación oficial."
+}
