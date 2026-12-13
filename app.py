@@ -368,6 +368,7 @@ def generar_informe_rellenado(datos_cliente):
         
     return texto_plantilla
 
+from plantillas import PLANTILLAS_PENSIONES, generar_informe_rellenado
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -384,15 +385,17 @@ def generar_pdf_en_memoria(texto_informe):
         parent=styles['Normal'],
         fontName='Helvetica',
         fontSize=9,
-        leading=12,
-        textColor=styles['Normal'].textColor
+        leading=12
     )
     
-    # Procesar saltos de línea de la plantilla para crear párrafos
-    lineas = texto_informe.split('\n')
-    for linea in lineas:
+    # Si el texto viene vacío, ponemos un aviso para detectarlo de inmediato
+    if not texto_informe or not texto_informe.strip():
+        texto_informe = "AVISO: La plantilla seleccionada no devolvio texto. Verifica las claves en PLANTILLAS_PENSIONES."
+        
+    for linea in texto_informe.split('\n'):
         if linea.strip():
-            story.append(Paragraph(linea.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'), normal_style))
+            linea_segura = linea.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+            story.append(Paragraph(linea_segura, normal_style))
         else:
             story.append(Spacer(1, 10))
             
@@ -400,13 +403,7 @@ def generar_pdf_en_memoria(texto_informe):
     buffer.seek(0)
     return buffer.getvalue()
 
-# --- INTEGRACIÓN FINAL PARA LA DESCARGA ---
-st.divider()
-st.subheader("Generación de Documentación Oficial")
-
-from plantillas import PLANTILLAS_PENSIONES, generar_informe_rellenado
-
-# --- INTEGRACIÓN FINAL PARA LA DESCARGA ---
+# --- INTEGRACIÓN FINAL PARA LA DESCARGA (ÚNICA) ---
 st.divider()
 st.subheader("Generación de Documentación Oficial")
 
@@ -443,36 +440,6 @@ st.download_button(
     data=pdf_bytes,
     file_name="Diagnostico_Patrimonial_Previsional.pdf",
     mime="application/pdf",
+    key="btn_descarga_pdf_unico",
     help="Haz clic para descargar tu informe formal en PDF."
-)
-# Diccionario con las variables calculadas de la sesión
-datos_cliente_actuales = {
-    "NOMBRE_CLIENTE": "Cliente Evaluado",
-    "EDAD_ACTUAL": int(age_current),
-    "SEMANAS_COTIZADAS": int(semanas_cotizadas),
-    "ANIOS_COTIZACION": int(years_service),
-    "ANIOS_SERVICIO": int(years_service),
-    "SALARIO_PROMEDIO_250_SEM": f"{sbc_vp/30:,.2f}",
-    "SALARIO_PROMEDIO_500_SEM": f"{sbc_vp/30:,.2f}",
-    "SUELDO_BASICO": f"{salario_base:,.2f}",
-    "SUELDO_BASICO_ULTIMO_ANIO": f"{salario_base:,.2f}",
-    "SALDO_AFORE": f"{saldo_actual_cuenta:,.2f}",
-    "SALDO_CUENTA_INDIVIDUAL": f"{saldo_actual_cuenta:,.2f}",
-    "TIPO_PENSION": sistema_pension,
-    "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
-    "PORCENTAJE_APLICADO": "75",  # Ajustar según lógica específica
-    "RESUMEN_EJECUTIVO_PERSONALIZADO": "El perfil presenta viabilidad financiera bajo el régimen seleccionado.",
-    "RECOMENDACIONES_PERSONALIZADAS": "Se sugiere validar semanas y solicitar simulación oficial."
-}
-
-texto_final = generar_informe_rellenado(datos_cliente_actuales)
-pdf_bytes = generar_pdf_en_memoria(texto_final)
-
-st.download_button(
-    label="Descargar Resumen Ejecutivo y Compendio Legal (PDF)",
-    data=pdf_bytes,
-    file_name="Diagnostico_Patrimonial_Previsional.pdf",
-    mime="application/pdf",
-    help="Haz clic para descargar tu informe formal en PDF.",
-    key="btn_descarga_pdf_oficial",
 )
