@@ -3,6 +3,7 @@ import numpy_financial as npf
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfgen import canvas
 import io
 from plantillas import PLANTILLAS_PENSIONES, generar_informe_rellenado
 
@@ -321,7 +322,7 @@ with col3:
 
 col4, col5, col6 = st.columns(3)
 with col4:
-    render_kpi("Patrimonio Final Proyectado", f"${patrimonio_final_proyectado:,.2f}", f"Horizonte: {anos_para_retiro} years", gold=True)
+    render_kpi("Patrimonio Final Proyectado", f"${patrimonio_final_proyectado:,.2f}", f"Horizonte: {anos_para_retiro} años", gold=True)
 with col5:
     render_kpi("Capital Objetivo Neto Faltante", f"${capital_meta_neto:,.2f}", "Cobertura post-retiro")
 with col6:
@@ -342,15 +343,57 @@ with col_prot2:
 with col_prot3:
     render_kpi("Pensión IPT por Riesgo de Trabajo", f"${pension_incapacidad:,.2f}", "Incapacidad permanente total", gold=True)
 
-# --- FUNCIÓN GENERADORA DE PDF EN MEMORIA ---
+# --- CONFIGURACIÓN DE PÁGINA PARA PDF CON ENCABEZADO PERSONALIZADO ---
+class NumberedCanvas(canvas.Canvas):
+    def __init__(self, *args, **kwargs):
+        canvas.Canvas.__init__(self, *args, **kwargs)
+        self._saved_page_states = []
+
+    def showPage(self):
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        num_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self.draw_page_decorations(num_pages)
+            canvas.Canvas.showPage(self)
+        canvas.Canvas.save(self)
+
+    def draw_page_decorations(self, page_count):
+        self.saveState()
+        
+        # 1. Barra superior Azul Gruesa (x=0, y=letter[1]-50, width=letter[0], height=50)
+        self.setFillColorHex("#16243E") # Azul Marino
+        self.rect(0, letter[1] - 50, letter[0], 50, fill=1, stroke=0)
+        
+        # 2. Título en color Dorado dentro de la barra azul
+        self.setFillColorHex("#C99A2E") # Dorado
+        self.setFont("Helvetica-Bold", 16)
+        self.drawString(54, letter[1] - 35, "Jesus Marquez - PREVE")
+        
+        # Opcional: Subtítulo o marca en la barra
+        self.setFont("Helvetica", 10)
+        self.drawString(400, letter[1] - 35, "DIAGNÓSTICO PATRIMONIAL Y PREVISIONAL")
+        
+        # Pie de página básico
+        self.setFont("Helvetica", 9)
+        self.setFillColorHex("#64748B")
+        self.drawRightString(letter[0] - 54, 30, f"Página {self._pageNumber} de {page_count}")
+        
+        self.restoreState()
+
+# --- FUNCIÓN GENERADORA DE PDF ---
 def generar_pdf_en_memoria(texto_informe):
     buffer = io.BytesIO()
+    # Márgenes amplios arriba para no colisionar con la barra azul dibujada en el canvas
     doc = SimpleDocTemplate(
         buffer,
         pagesize=letter,
         rightMargin=54,
         leftMargin=54,
-        topMargin=54,
+        topMargin=70, 
         bottomMargin=54
     )
     story = []
@@ -360,19 +403,19 @@ def generar_pdf_en_memoria(texto_informe):
         'TituloInforme',
         parent=styles['Heading2'],
         fontName='Helvetica-Bold',
-        fontSize=13,
-        leading=16,
-        spaceAfter=10,
+        fontSize=14,
+        leading=18,
+        spaceAfter=15,
         textColor=styles['Normal'].textColor
     )
     subtitulo_style = ParagraphStyle(
         'SubtituloInforme',
         parent=styles['Heading3'],
         fontName='Helvetica-Bold',
-        fontSize=10,
-        leading=14,
-        spaceBefore=10,
-        spaceAfter=4,
+        fontSize=11,
+        leading=15,
+        spaceBefore=12,
+        spaceAfter=6,
         textColor=styles['Normal'].textColor
     )
     normal_style = ParagraphStyle(
@@ -390,7 +433,7 @@ def generar_pdf_en_memoria(texto_informe):
     for idx, linea in enumerate(texto_limpio.split('\n')):
         linea_actual = linea.strip()
         if not linea_actual:
-            story.append(Spacer(1, 8))
+            story.append(Spacer(1, 6))
             continue
 
         linea_segura = (
@@ -407,7 +450,7 @@ def generar_pdf_en_memoria(texto_informe):
         else:
             story.append(Paragraph(linea_segura, normal_style))
 
-    doc.build(story)
+    doc.build(story, canvasmaker=NumberedCanvas)
     buffer.seek(0)
     return buffer.getvalue()
 
@@ -436,8 +479,15 @@ datos_cliente_actuales = {
     "REGIMEN_ESPECIFICO": regimen_display,
     "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
     "PORCENTAJE_APLICADO": "75",
-    "RESUMEN_EJECUTIVO_PERSONALIZADO": f"El perfil evaluado proyecta una pensión mensual estimada de ${pension_estimada:,.2f} MXN, con una brecha pensional de ${max(0.0, brecha_mensual):,.2f} MXN respecto al ingreso objetivo. El patrimonio final estimado es de ${patrimonio_final_proyectado:,.2f} MXN.",
-    "RECOMENDACIONES_PERSONALIZADAS": f"Se recomienda realizar aportaciones mensuales de ${ahorro_mensual_requerido:,.2f} MXN para cerrar el capital faltante. Asimismo, se sugiere contratar un seguro de vida con suma asegurada de ${necesidad_seguro_vida:,.2f} MXN para protección familiar y validar el dictamen de invalidez o incapacidad."
+    "RESUMEN_EJECUTIVO_PERSONALIZADO": 
+        f"El perfil evaluado proyecta una pensión mensual estimada de ${pension_estimada:,.2f} MXN, con una brecha pensional de ${max(0.0, brecha_mensual):,.2f} MXN respecto al ingreso objetivo. "
+        f"El patrimonio final estimado es de ${patrimonio_final_proyectado:,.2f} MXN.\n\n"
+        f"PROTECCIÓN ANTE RIESGOS:\n"
+        f"• Pensión Estimada por Invalidez (Riesgo No Profesional): ${pension_invalidez:,.2f} MXN mensuales.\n"
+        f"• Pensión por Incapacidad Permanente Total (Riesgo de Trabajo): ${pension_incapacidad:,.2f} MXN mensuales.",
+    "RECOMENDACIONES_PERSONALIZADAS": 
+        f"Se recomienda realizar aportaciones mensuales de ${ahorro_mensual_requerido:,.2f} MXN para cerrar el capital faltante. "
+        f"Asimismo, se sugiere contratar un seguro de vida con suma asegurada de ${necesidad_seguro_vida:,.2f} MXN para protección familiar y validar el dictamen de invalidez o incapacidad."
 }
 
 texto_final = generar_informe_rellenado(datos_cliente_actuales)
