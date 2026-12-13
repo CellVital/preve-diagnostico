@@ -404,6 +404,47 @@ def generar_pdf_en_memoria(texto_informe):
 st.divider()
 st.subheader("Generación de Documentación Oficial")
 
+from plantillas import PLANTILLAS_PENSIONES, generar_informe_rellenado
+
+# --- INTEGRACIÓN FINAL PARA LA DESCARGA ---
+st.divider()
+st.subheader("Generación de Documentación Oficial")
+
+if sistema_pension == "IMSS":
+    regimen_display = ley_pension
+else:
+    regimen_display = regimen_issste
+
+datos_cliente_actuales = {
+    "NOMBRE_CLIENTE": "Cliente Evaluado",
+    "EDAD_ACTUAL": int(age_current),
+    "SEMANAS_COTIZADAS": int(semanas_cotizadas),
+    "ANIOS_COTIZACION": int(years_service),
+    "ANIOS_SERVICIO": int(years_service),
+    "SALARIO_PROMEDIO_250_SEM": f"{sbc_vp/30:,.2f}",
+    "SALARIO_PROMEDIO_500_SEM": f"{sbc_vp/30:,.2f}",
+    "SUELDO_BASICO": f"{salario_base:,.2f}",
+    "SUELDO_BASICO_ULTIMO_ANIO": f"{salario_base:,.2f}",
+    "SALDO_AFORE": f"{saldo_actual_cuenta:,.2f}",
+    "SALDO_CUENTA_INDIVIDUAL": f"{saldo_actual_cuenta:,.2f}",
+    "TIPO_PENSION": sistema_pension,
+    "REGIMEN_ESPECIFICO": regimen_display,
+    "MONTO_ESTIMADO_MENSUAL": f"{pension_estimada:,.2f}",
+    "PORCENTAJE_APLICADO": "75",
+    "RESUMEN_EJECUTIVO_PERSONALIZADO": "El perfil presenta viabilidad financiera bajo el régimen seleccionado.",
+    "RECOMENDACIONES_PERSONALIZADAS": "Se sugiere validar semanas y solicitar simulación oficial."
+}
+
+texto_final = generar_informe_rellenado(datos_cliente_actuales)
+pdf_bytes = generar_pdf_en_memoria(texto_final)
+
+st.download_button(
+    label="Descargar Resumen Ejecutivo y Compendio Legal (PDF)",
+    data=pdf_bytes,
+    file_name="Diagnostico_Patrimonial_Previsional.pdf",
+    mime="application/pdf",
+    help="Haz clic para descargar tu informe formal en PDF."
+)
 # Diccionario con las variables calculadas de la sesión
 datos_cliente_actuales = {
     "NOMBRE_CLIENTE": "Cliente Evaluado",
