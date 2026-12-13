@@ -342,15 +342,29 @@ with col_prot3:
     render_kpi("Pensión IPT por Riesgo de Trabajo", f"${pension_incapacidad:,.2f}", "Incapacidad permanente total", gold=True)
 
     from plantillas import PLANTILLAS_PENSIONES
-
-def generar_informe_rellenado(datos_cliente):
-    sistema = datos_cliente.get("sistema")
-    regimen = datos_cliente.get("regimen")
     
-    if sistema == "IMSS":
-        clave_plantilla = "IMSS_LEY_73" if regimen == "Ley 73" else "IMSS_LEY_97"
+def generar_informe_rellenado(datos_cliente):
+    # Convertimos a mayúsculas y texto para evitar fallos por espacios o formatos
+    sistema = str(datos_cliente.get("sistema", "")).upper()
+    regimen = str(datos_cliente.get("regimen", "")).upper()
+    tipo_pension = str(datos_cliente.get("TIPO_PENSION", "")).upper()
+    
+    # Combinamos por si toda la selección viene en una sola variable (ej. sistema_pension)
+    texto_busqueda = f"{sistema} {regimen} {tipo_pension}"
+    
+    if "IMSS" in texto_busqueda:
+        if "73" in texto_busqueda:
+            clave_plantilla = "IMSS_LEY_73"
+        else:
+            clave_plantilla = "IMSS_LEY_97"
+    elif "ISSSTE" in texto_busqueda:
+        if "DECIMO" in texto_busqueda or "DÉCIMO" in texto_busqueda or "TRANSITORIO" in texto_busqueda:
+            clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO"
+        else:
+            clave_plantilla = "ISSSTE_CUENTAS_INDIVIDUALES"
     else:
-        clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO" if regimen == "Artículo Décimo Transitorio" else "ISSSTE_CUENTAS_INDIVIDUALES"
+        # Si no detecta ninguno, muestra qué valor está recibiendo para depurarlo
+        return f"ERROR DE SELECCIÓN: No se reconoció el sistema/régimen recibido: '{texto_busqueda}'"
     
     texto_plantilla = PLANTILLAS_PENSIONES.get(clave_plantilla, "")
     
