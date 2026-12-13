@@ -344,28 +344,30 @@ with col_prot3:
     from plantillas import PLANTILLAS_PENSIONES
     
 def generar_informe_rellenado(datos_cliente):
-    # Convertimos a mayúsculas y texto para evitar fallos por espacios o formatos
-    sistema = str(datos_cliente.get("sistema", "")).upper()
-    regimen = str(datos_cliente.get("regimen", "")).upper()
-    tipo_pension = str(datos_cliente.get("TIPO_PENSION", "")).upper()
+    # Leemos directamente TIPO_PENSION (donde guardaste sistema_pension)
+    seleccion = str(datos_cliente.get("TIPO_PENSION", "")).upper()
     
-    # Combinamos por si toda la selección viene en una sola variable (ej. sistema_pension)
-    texto_busqueda = f"{sistema} {regimen} {tipo_pension}"
-    
-    if "IMSS" in texto_busqueda:
-        if "73" in texto_busqueda:
+    if "IMSS" in seleccion:
+        if "73" in seleccion:
             clave_plantilla = "IMSS_LEY_73"
         else:
             clave_plantilla = "IMSS_LEY_97"
-    elif "ISSSTE" in texto_busqueda:
-        if "DECIMO" in texto_busqueda or "DÉCIMO" in texto_busqueda or "TRANSITORIO" in texto_busqueda:
+    elif "ISSSTE" in seleccion:
+        if "DECIMO" in seleccion or "DÉCIMO" in seleccion or "TRANSITORIO" in seleccion:
             clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO"
         else:
             clave_plantilla = "ISSSTE_CUENTAS_INDIVIDUALES"
     else:
-        # Si no detecta ninguno, muestra qué valor está recibiendo para depurarlo
-        return f"ERROR DE SELECCIÓN: No se reconoció el sistema/régimen recibido: '{texto_busqueda}'"
-    
+        # En caso de que sistema_pension solo diga "Ley 73" o "Ley 97" sin la palabra IMSS
+        if "73" in seleccion:
+            clave_plantilla = "IMSS_LEY_73"
+        elif "97" in seleccion:
+            clave_plantilla = "IMSS_LEY_97"
+        elif "DECIMO" in seleccion or "DÉCIMO" in seleccion or "TRANSITORIO" in seleccion:
+            clave_plantilla = "ISSSTE_DECIMO_TRANSITORIO"
+        else:
+            clave_plantilla = "ISSSTE_CUENTAS_INDIVIDUALES"
+            
     texto_plantilla = PLANTILLAS_PENSIONES.get(clave_plantilla, "")
     
     for marcador, valor in datos_cliente.items():
